@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>🎮 コントローラー</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#07071a;color:#fff;font-family:'Hiragino Maru Gothic ProN','BIZ UDGothic',Arial,sans-serif;user-select:none}
+
+/* SHARED */
+.screen{display:none;height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+.screen.active{display:flex}
+.btn{display:flex;align-items:center;justify-content:center;border:none;border-radius:20px;font-size:1rem;font-weight:800;cursor:pointer;transition:all .15s;active:scale(.95)}
+.btn:active{transform:scale(.93)}
+.input{width:100%;padding:14px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);border-radius:14px;color:#fff;font-size:1.1rem;font-weight:700;outline:none;text-align:center}
+.input:focus{border-color:rgba(255,255,255,.5)}
+.logo-small{font-size:1.4rem;font-weight:900;margin-bottom:4px}
+.sub-text{font-size:.8rem;color:rgba(255,255,255,.4);margin-bottom:20px}
+
+/* JOIN SCREEN */
+#s-join .join-wrap{width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px}
+.digit-row{display:flex;gap:8px;justify-content:center}
+.digit{width:56px;height:72px;border-radius:16px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);font-size:2rem;font-weight:900;display:flex;align-items:center;justify-content:center;color:#fff}
+.digit.filled{border-color:#a29bfe;background:rgba(108,92,231,.2)}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.numpad-btn{padding:16px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;font-size:1.4rem;font-weight:700;cursor:pointer;transition:all .1s;display:flex;align-items:center;justify-content:center}
+.numpad-btn:active{background:rgba(255,255,255,.2);transform:scale(.95)}
+.avatar-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.avatar-btn{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);font-size:1.6rem;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}
+.avatar-btn.sel{border-color:#a29bfe;background:rgba(108,92,231,.25);transform:scale(1.12)}
+.join-submit{padding:18px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:1.2rem;font-weight:900;border-radius:18px;border:none;cursor:pointer;transition:all .15s}
+.join-submit:active{transform:scale(.95)}
+.join-error{color:#ff4757;font-size:.85rem;font-weight:700;min-height:1.2rem}
+
+/* LOBBY SCREEN */
+#s-lobby{}
+.p-color-badge{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;margin:0 auto 16px;border:4px solid}
+.lobby-name{font-size:1.4rem;font-weight:900;margin-bottom:8px}
+.lobby-room{font-size:.9rem;color:rgba(255,255,255,.5);margin-bottom:24px}
+.lobby-wait{font-size:.9rem;color:rgba(255,255,255,.5);margin-bottom:16px;animation:blink 1.5s ease infinite}
+.waiting-players{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.w-player{padding:6px 12px;border-radius:50px;border:2px solid;font-size:.82rem;font-weight:700}
+.reaction-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.reaction-btn{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.14);font-size:1.8rem;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .12s}
+.reaction-btn:active{transform:scale(.85);background:rgba(255,255,255,.2)}
+@keyframes blink{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* GAME CONTROLLER SCREEN */
+#s-ctrl{padding:12px}
+.ctrl-game-label{font-size:.85rem;color:rgba(255,255,255,.4);font-weight:700;margin-bottom:10px;letter-spacing:1px}
+
+/* BIG BUTTON (mash, react, bomb, etc.) */
+.big-btn{width:100%;flex:1;border-radius:28px;background:linear-gradient(135deg,var(--pc),var(--pc2));color:#fff;font-size:2rem;font-weight:900;border:none;border-bottom:8px solid rgba(0,0,0,.3);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:all .08s}
+.big-btn:active{transform:translateY(4px);border-bottom-width:4px}
+.big-btn-sub{font-size:.9rem;opacity:.7;font-weight:600}
+
+/* JOYSTICK for race game */
+.joystick-wrap{width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.06);border:3px solid rgba(255,255,255,.15);position:relative;margin:0 auto;touch-action:none}
+.joystick-knob{width:80px;height:80px;border-radius:50%;background:var(--pc,#a29bfe);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.steer-btns{display:flex;gap:16px;width:100%;margin-top:10px}
+.steer-btn{flex:1;padding:24px 0;border-radius:18px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18);font-size:2rem;color:#fff;cursor:pointer;transition:all .1s}
+.steer-btn:active{background:rgba(255,255,255,.25);transform:scale(.95)}
+
+/* RHYTHM tap area */
+.rhythm-tap{width:100%;height:50%;border-radius:24px;background:rgba(255,255,255,.06);border:3px dashed rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;transition:all .1s;gap:10px}
+.rhythm-tap:active{background:rgba(255,255,255,.15);transform:scale(.97)}
+.rhythm-label{font-size:1.2rem;font-weight:700}
+.rhythm-hint{font-size:.8rem;color:rgba(255,255,255,.4)}
+
+/* SHOOT button */
+.shoot-btn{width:100%;flex:1;border-radius:50%;background:radial-gradient(circle,#ff4757,#c0392b);color:#fff;font-size:3rem;font-weight:900;border:none;border-bottom:8px solid rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .08s;max-width:260px;max-height:260px;align-self:center}
+.shoot-btn:active{transform:scale(.9) translateY(4px);border-bottom-width:4px}
+
+/* TIMING slider */
+.timing-zone-tap{width:100%;flex:1;border-radius:20px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:2.5rem;cursor:pointer;font-weight:900;flex-direction:column;gap:6px}
+.timing-zone-tap:active{background:rgba(255,255,255,.18)}
+
+/* QUIZ answer buttons */
+.quiz-answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.quiz-ans-btn{padding:20px 8px;border-radius:18px;border:3px solid;font-size:1rem;font-weight:800;cursor:pointer;transition:all .12s;display:flex;flex-direction:column;align-items:center;gap:4px}
+.quiz-ans-btn:active{transform:scale(.93)}
+.quiz-ans-btn.disabled{opacity:.4;pointer-events:none}
+.quiz-ans-btn.correct{background:rgba(46,213,115,.3)!important;border-color:#2ed573!important}
+.quiz-ans-btn.wrong{background:rgba(255,71,87,.3)!important;border-color:#ff4757!important}
+.quiz-num{font-size:1.8rem}
+.quiz-text{font-size:.8rem;color:rgba(255,255,255,.7);text-align:center;line-height:1.3}
+
+/* RESULT card on controller */
+.ctrl-result{display:flex;flex-direction:column;align-items:center;gap:12px}
+.ctrl-result-rank{font-size:3.5rem;font-weight:900}
+.ctrl-result-star{font-size:1.2rem;color:#ffd32a;font-weight:700}
+.ctrl-result-msg{font-size:.9rem;color:rgba(255,255,255,.55)}
+
+/* STATUS bar */
+.status-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:10px;flex-shrink:0}
+.status-name{font-size:.85rem;font-weight:700}
+.status-timer{font-size:1rem;font-weight:900;color:#ffd32a;min-width:36px;text-align:right}
+
+/* PLAYER COLORS */
+.c0{color:#ff4757}.c1{color:#1e90ff}.c2{color:#2ed573}.c3{color:#ffa502}
+.bg0{background:linear-gradient(135deg,#ff4757,#c0392b)}.bg1{background:linear-gradient(135deg,#1e90ff,#0984e3)}.bg2{background:linear-gradient(135deg,#2ed573,#00b894)}.bg3{background:linear-gradient(135deg,#ffa502,#e17055)}
+.border0{border-color:#ff4757}.border1{border-color:#1e90ff}.border2{border-color:#2ed573}.border3{border-color:#ffa502}
+</style>
+</head>
+<body>
+
+<!-- JOIN -->
+<div id="s-join" class="screen active">
+  <div class="logo-small">🎮 みんなでパーティ！</div>
+  <div class="sub-text">コントローラー v2.0</div>
+  <div class="join-wrap">
+    <p style="font-size:.8rem;color:rgba(255,255,255,.4);margin-bottom:4px">アバターを選ぼう</p>
+    <div class="avatar-row" id="avatar-row">
+      🔴🔵🟢🟡🌟🦊🐼🐉🦋🎸
+    </div>
+    <div style="height:10px"></div>
+    <input class="input" id="name-input" placeholder="あなたの名前" maxlength="8" value="">
+    <p style="font-size:.8rem;color:rgba(255,255,255,.4);margin-bottom:4px">ルームコードを入力</p>
+    <div class="digit-row" id="digits">
+      <div class="digit" id="d0">－</div>
+      <div class="digit" id="d1">－</div>
+      <div class="digit" id="d2">－</div>
+      <div class="digit" id="d3">－</div>
+    </div>
+    <div class="numpad" id="numpad"></div>
+    <div class="join-error" id="join-error"></div>
+    <button class="join-submit" onclick="submitJoin()">参加する！ →</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="s-lobby" class="screen">
+  <div class="p-color-badge" id="lob-badge">⭐</div>
+  <div class="lobby-name" id="lob-name">プレイヤー</div>
+  <div class="lobby-room" id="lob-room">ルーム ----</div>
+  <div class="lobby-wait">ホストがゲームを開始するまで待ってね</div>
+  <p style="font-size:.75rem;color:rgba(255,255,255,.3);margin-bottom:8px">参加中のプレイヤー</p>
+  <div class="waiting-players" id="waiting-players"></div>
+  <p style="font-size:.75rem;color:rgba(255,255,255,.3);margin-top:16px;margin-bottom:8px">リアクション</p>
+  <div class="reaction-row" id="reaction-row"></div>
+</div>
+
+<!-- GAME CONTROLLER -->
+<div id="s-ctrl" class="screen" style="gap:8px">
+  <div class="status-bar" style="width:100%">
+    <span class="status-name" id="ctrl-game-label">🎮 待機中</span>
+    <span class="status-timer" id="ctrl-timer"></span>
+  </div>
+  <div id="ctrl-score-strip" style="display:flex;gap:12px;justify-content:center;font-size:.8rem;font-weight:900;min-height:18px;flex-shrink:0"></div>
+  <div id="ctrl-content" style="flex:1;display:flex;flex-direction:column;width:100%;gap:10px">
+    <!-- Dynamic content -->
+  </div>
+  <div class="reaction-row" id="ctrl-reactions" style="flex-shrink:0"></div>
+</div>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────
+const S = {
+  ws: null, pid: null, colorIdx: 0, name: 'プレイヤー', avatar: '⭐',
+  roomCode: '', gameState: null, quizAnswered: false
+};
+
+const COLORS = ['#ff4757','#1e90ff','#2ed573','#ffa502'];
+const COLORS2 = ['#c0392b','#0984e3','#00b894','#e17055'];
+const REACTIONS = ['🎉','👍','😱','🔥','💀','😂','🙏','⭐'];
+const AVATARS = ['🔴','🔵','🟢','🟡','🌟','🦊','🐼','🐉','🦋','🎸'];
+
+// ── INIT ──────────────────────────────────────────────────────────
+(function init() {
+  // Build avatar row
+  const ar = document.getElementById('avatar-row');
+  ar.innerHTML = AVATARS.map((a,i) => `<div class="avatar-btn${i===0?' sel':''}" onclick="selAvatar(this,'${a}')">${a}</div>`).join('');
+  S.avatar = AVATARS[0];
+
+  // Build numpad
+  const np = document.getElementById('numpad');
+  [1,2,3,4,5,6,7,8,9,'←',0,'✓'].forEach(k => {
+    const btn = document.createElement('div');
+    btn.className = 'numpad-btn';
+    btn.textContent = k;
+    btn.onclick = () => numpadPress(k);
+    np.appendChild(btn);
+  });
+
+  // Build reaction rows
+  [document.getElementById('reaction-row'), document.getElementById('ctrl-reactions')].forEach(el => {
+    if (!el) return;
+    el.innerHTML = REACTIONS.map(e => `<div class="reaction-btn" onclick="sendReaction('${e}')">${e}</div>`).join('');
+  });
+
+  // Check URL for room code
+  const params = new URLSearchParams(location.search);
+  if (params.has('room')) {
+    const code = params.get('room');
+    code.split('').forEach((c,i) => { if(i<4) digitInput.push(c); });
+    updateDigits();
+  }
+  const savedName = localStorage.getItem('ctrl-name') || '';
+  if (savedName) document.getElementById('name-input').value = savedName;
+})();
+
+// ── NUMPAD ────────────────────────────────────────────────────────
+let digitInput = [];
+function numpadPress(k) {
+  if (k === '←') { digitInput.pop(); }
+  else if (k === '✓') { submitJoin(); return; }
+  else if (digitInput.length < 4) { digitInput.push(String(k)); }
+  updateDigits();
+}
+function updateDigits() {
+  for (let i = 0; i < 4; i++) {
+    const d = document.getElementById('d' + i);
+    d.textContent = digitInput[i] || '－';
+    d.classList.toggle('filled', !!digitInput[i]);
+  }
+}
+
+function selAvatar(el, av) {
+  document.querySelectorAll('.avatar-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel'); S.avatar = av;
+}
+
+// ── JOIN ──────────────────────────────────────────────────────────
+function submitJoin() {
+  const code = digitInput.join('');
+  if (code.length < 4) { showError('4桁のコードを入力してね'); return; }
+  const name = (document.getElementById('name-input').value.trim() || 'プレイヤー').slice(0, 8);
+  S.name = name; S.roomCode = code;
+  localStorage.setItem('ctrl-name', name);
+  connect(code, name);
+}
+
+function showError(msg) {
+  document.getElementById('join-error').textContent = msg;
+  setTimeout(() => document.getElementById('join-error').textContent = '', 3000);
+}
+
+// ── WEBSOCKET ─────────────────────────────────────────────────────
+function connect(code, name) {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  S.ws = new WebSocket(`${proto}//${location.host}`);
+
+  S.ws.onopen = () => {
+    S.ws.send(JSON.stringify({ type: 'player:join', code, name, avatar: S.avatar }));
+  };
+  S.ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleMsg(msg);
+  };
+  S.ws.onclose = () => showError('切断されました。再接続してください。');
+  S.ws.onerror = () => showError('接続エラー。ホストに確認してね。');
+}
+
+function send(data) {
+  if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(data));
+}
+
+function handleMsg(msg) {
+  switch (msg.type) {
+    case 'player:joined':
+      S.pid = msg.pid;
+      S.colorIdx = msg.colorIdx;
+      showLobby();
+      break;
+    case 'room:players':
+      updateLobbyPlayers(msg.players);
+      break;
+    case 'game:state':
+      handleGameState(msg.state);
+      break;
+    case 'feedback':
+      handleFeedback(msg.event, msg.data);
+      break;
+    case 'reaction':
+      showReactionBubble(msg.name, msg.emoji);
+      break;
+    case 'host:left':
+      showError('ホストが切断しました');
+      break;
+    case 'error':
+      showError(msg.msg);
+      break;
+  }
+}
+
+// ── LOBBY ─────────────────────────────────────────────────────────
+function showLobby() {
+  const ci = S.colorIdx;
+  const badge = document.getElementById('lob-badge');
+  badge.textContent = S.avatar;
+  badge.style.background = `linear-gradient(135deg,${COLORS[ci]},${COLORS2[ci]})`;
+  badge.style.borderColor = COLORS[ci];
+  document.getElementById('lob-name').textContent = S.name;
+  document.getElementById('lob-name').style.color = COLORS[ci];
+  document.getElementById('lob-room').textContent = `ルーム ${S.roomCode}`;
+  showScreen('s-lobby');
+}
+
+function updateLobbyPlayers(players) {
+  const el = document.getElementById('waiting-players');
+  el.innerHTML = players.map(p => `<span class="w-player border${p.colorIdx}" style="color:${COLORS[p.colorIdx]}">${p.avatar}${p.name}</span>`).join('');
+}
+
+// ── GAME STATE ────────────────────────────────────────────────────
+let _lastPhase = null;
+function handleGameState(state) {
+  if (!state) return;
+  S.gameState = state;
+  const phase = state.phase;
+  // フェーズが変わった時だけ showCtrl でUI再構築
+  if (phase !== _lastPhase) {
+    _lastPhase = phase;
+    switch (phase) {
+      case 'lobby': showScreen('s-lobby'); break;
+      case 'pick':  showScreen('s-lobby'); break;
+      case 'pre':   showCtrl('waiting', state); break;
+      case 'mash':  showCtrl('mash', state); break;
+      case 'react': showCtrl('react', state); break;
+      case 'timing':showCtrl('timing', state); break;
+      case 'bomb':  showCtrl('bomb', state); break;
+      case 'quiz':  showCtrl('quiz', state); break;
+      case 'race':  showCtrl('race', state); break;
+      case 'rhythm':showCtrl('rhythm', state); break;
+      case 'jump':  showCtrl('jump', state); break;
+      case 'shoot3d':showCtrl('shoot3d', state); break;
+      case 'target':showCtrl('target', state); break;
+      case 'result':showCtrl('result', state); break;
+      case 'final': showCtrl('final', state); break;
+    }
+  } else {
+    // 同フェーズ中の差分更新（bomb はホルダー変化があるので再描画）
+    if (phase === 'bomb') showCtrl('bomb', state);
+  }
+  // タイマー更新
+  if (state.timer !== undefined) {
+    const t = document.getElementById('ctrl-timer');
+    if (t) t.textContent = state.timer > 0 ? Math.ceil(state.timer) + 's' : '';
+  }
+  // スコア一覧更新（race / rhythm / shoot3d / target / jump）
+  updateScoreStrip(state);
+}
+
+function updateScoreStrip(state) {
+  const strip = document.getElementById('ctrl-score-strip');
+  if (!strip) return;
+  const scores = state.scores;
+  if (!scores || !scores.length) { strip.innerHTML = ''; return; }
+  const COLS = ['#ff4757','#1e90ff','#2ed573','#ffa502'];
+  const AVTS = ['🔴','🔵','🟢','🟡'];
+  let html = '';
+  if (state.phase === 'jump' && state.alive) {
+    html = scores.map((s,i) => `<span style="color:${state.alive[i]?COLS[i]:'#555'}">${AVTS[i]}${state.alive[i]?Math.round(s):'💀'}</span>`).join('');
+  } else {
+    html = scores.map(s => `<span style="color:${COLS[s.pi]}">${AVTS[s.pi]}${s.score??s.m}</span>`).join('');
+  }
+  strip.innerHTML = html;
+}
+
+function showCtrl(type, state) {
+  showScreen('s-ctrl');
+  const ci = S.colorIdx;
+  const pc = COLORS[ci], pc2 = COLORS2[ci];
+  document.documentElement.style.setProperty('--pc', pc);
+  document.documentElement.style.setProperty('--pc2', pc2);
+  const label = document.getElementById('ctrl-game-label');
+  const content = document.getElementById('ctrl-content');
+
+  switch (type) {
+    case 'waiting':
+      label.textContent = `${state.gameIcon||'🎮'} ${state.gameName||'準備中'}`;
+      content.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+        <div style="font-size:4rem">${state.gameIcon||'⏳'}</div>
+        <div style="font-size:1.2rem;font-weight:900">${state.gameName||'準備中'}</div>
+        <div style="font-size:.9rem;color:rgba(255,255,255,.5)">まもなくスタート！</div>
+      </div>`;
+      break;
+
+    case 'mash':
+      label.textContent = '👊 連打バトル！';
+      content.innerHTML = `
+        <button class="big-btn" id="big-btn" style="--pc:${pc};--pc2:${pc2}" ontouchstart="pressBtn(event)" onmousedown="pressBtn(event)">
+          <span>👊</span>
+          <span id="mash-cnt" style="font-size:3rem;font-weight:900">0</span>
+          <span class="big-btn-sub">連打しろ！</span>
+        </button>`;
+      break;
+
+    case 'react':
+      label.textContent = '⚡ 反射神経テスト！';
+      content.innerHTML = `
+        <button class="big-btn" id="big-btn" style="background:linear-gradient(135deg,#636e72,#2d3436);border:4px solid rgba(255,255,255,.1)" ontouchstart="pressBtn(event)" onmousedown="pressBtn(event)">
+          <span style="font-size:3.5rem" id="react-ico">🔴</span>
+          <span style="font-size:1.1rem" id="react-lbl">赤のうちは押すな！</span>
+        </button>`;
+      break;
+
+    case 'timing':
+      label.textContent = '🎯 タイミング！';
+      content.innerHTML = `
+        <button class="big-btn" id="big-btn" style="--pc:${pc};--pc2:${pc2}" ontouchstart="pressBtn(event)" onmousedown="pressBtn(event)">
+          <span style="font-size:3.5rem">🎯</span>
+          <span style="font-size:1.2rem">止めろ！</span>
+          <span class="big-btn-sub">タイミングよく押す</span>
+        </button>`;
+      break;
+
+    case 'bomb':
+      label.textContent = '💣 爆弾パス！';
+      const iHolder = state.holderPid === S.pid;
+      content.innerHTML = `
+        <button class="big-btn" id="big-btn" style="background:${iHolder?'linear-gradient(135deg,#ff4757,#c0392b)':'linear-gradient(135deg,#2d3436,#636e72)'}" ontouchstart="pressBtn(event)" onmousedown="pressBtn(event)">
+          <span style="font-size:4rem">${iHolder?'💣':'😮'}</span>
+          <span style="font-size:1.2rem">${iHolder?'押してパス！':'待機中...'}</span>
+        </button>`;
+      break;
+
+    case 'quiz':
+      S.quizAnswered = false;
+      label.textContent = '🧠 クイズ！';
+      if (!state.choices) {
+        content.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:rgba(255,255,255,.5)">問題を待っています...</div>`;
+        return;
+      }
+      const QUIZ_COLORS = ['#ff4757','#1e90ff','#2ed573','#ffa502'];
+      content.innerHTML = `
+        <div style="text-align:center;padding:10px;background:rgba(255,255,255,.06);border-radius:14px;font-size:.9rem;font-weight:700;margin-bottom:4px">${state.question||''}</div>
+        <div class="quiz-answers">
+          ${state.choices.map((c,i)=>`
+            <button class="quiz-ans-btn" id="qab-${i}" style="background:rgba(${i===0?'255,71,87':i===1?'30,144,255':i===2?'46,213,115':'255,165,2'},.12);border-color:${QUIZ_COLORS[i]}" onclick="quizAnswer(${i})">
+              <span class="quiz-num">${['①','②','③','④'][i]}</span>
+              <span class="quiz-text">${c}</span>
+            </button>`).join('')}
+        </div>`;
+      break;
+
+    case 'race':
+      label.textContent = '🏎️ 3Dレース！';
+      content.innerHTML = `
+        <div style="text-align:center;font-size:.85rem;color:rgba(255,255,255,.4);margin-bottom:6px">ステアリング</div>
+        <div class="steer-btns">
+          <button class="steer-btn" ontouchstart="steer(-1,event)" ontouchend="steer(0,event)" onmousedown="steer(-1,event)" onmouseup="steer(0,event)">◀</button>
+          <button class="steer-btn" style="flex:.5;font-size:1rem" ontouchstart="pressBtn(event)" onmousedown="pressBtn(event)">⚡<br><span style="font-size:.7rem">加速</span></button>
+          <button class="steer-btn" ontouchstart="steer(1,event)" ontouchend="steer(0,event)" onmousedown="steer(1,event)" onmouseup="steer(0,event)">▶</button>
+        </div>
+        <div style="text-align:center;font-size:.8rem;color:rgba(255,255,255,.3);margin-top:6px">左右で操作、中央で加速</div>`;
+      break;
+
+    case 'rhythm':
+      label.textContent = '🎵 リズム！';
+      content.innerHTML = `
+        <div class="rhythm-tap" ontouchstart="pressBtn(event)" onmousedown="pressBtn(event)">
+          <span style="font-size:3.5rem">🎵</span>
+          <span class="rhythm-label">タップ！</span>
+          <span class="rhythm-hint">音楽に合わせて！</span>
+        </div>`;
+      break;
+
+    case 'jump':
+      label.textContent = '🏃 ジャンプ！';
+      content.innerHTML = `
+        <button class="big-btn" id="big-btn" style="--pc:${pc};--pc2:${pc2}" ontouchstart="pressBtn(event)" onmousedown="pressBtn(event)">
+          <span style="font-size:3.5rem">🏃</span>
+          <span style="font-size:1.3rem">ジャンプ！</span>
+          <span class="big-btn-sub">障害物を飛び越えろ！</span>
+        </button>`;
+      break;
+
+    case 'shoot3d':
+      label.textContent = '🚀 3Dシューター！';
+      content.innerHTML = `
+        <button class="shoot-btn" ontouchstart="pressBtn(event)" onmousedown="pressBtn(event)">🔫</button>
+        <div style="text-align:center;font-size:.85rem;color:rgba(255,255,255,.4)">ターゲットが光ったら撃て！</div>`;
+      break;
+
+    case 'target':
+      label.textContent = '🎯 的当て！';
+      content.innerHTML = `
+        <button class="big-btn" id="big-btn" style="--pc:${pc};--pc2:${pc2}" ontouchstart="pressBtn(event)" onmousedown="pressBtn(event)">
+          <span style="font-size:3.5rem">🎯</span>
+          <span>的が出たら押せ！</span>
+        </button>`;
+      break;
+
+    case 'result': {
+      const myResult = state.rankings?.find(r => r.pid === S.pid);
+      const rank = state.rankings?.indexOf(myResult) ?? -1;
+      const rankEmoji = ['🥇','🥈','🥉','4位'][rank] || '？';
+      const stars = myResult?.stars || 0;
+      label.textContent = '📊 結果';
+      content.innerHTML = `<div class="ctrl-result" style="flex:1">
+        <div class="ctrl-result-rank">${rankEmoji}</div>
+        <div class="ctrl-result-star">${'⭐'.repeat(stars)||'　―'} (${stars}スター)</div>
+        <div class="ctrl-result-msg">${['1位！圧勝！','2位！惜しい！','3位…頑張れ！','4位…次こそ！'][rank]||''}</div>
+        <div style="margin-top:12px;font-size:.85rem;color:rgba(255,255,255,.35)">累計 ⭐${myResult?.totalStars||0}</div>
+      </div>`;
+      break;
+    }
+
+    case 'final': {
+      const myFinal = state.finalRanking?.find(r => r.pid === S.pid);
+      const fRank = state.finalRanking?.indexOf(myFinal) ?? -1;
+      const isWinner = fRank === 0;
+      label.textContent = '🏆 最終結果';
+      content.innerHTML = `<div class="ctrl-result" style="flex:1">
+        <div style="font-size:5rem">${isWinner?'🏆':'😊'}</div>
+        <div class="ctrl-result-rank" style="font-size:2.5rem">${['🥇 優勝！','🥈 2位','🥉 3位','4位'][fRank]||''}</div>
+        <div class="ctrl-result-star">合計 ⭐${myFinal?.totalStars||0}</div>
+        <div class="ctrl-result-msg">${isWinner?'おめでとう！チャンピオン！':'また挑戦しよう！'}</div>
+      </div>`;
+      break;
+    }
+  }
+}
+
+// ── INPUTS ────────────────────────────────────────────────────────
+let mashCount = 0;
+function pressBtn(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  const gs = S.gameState?.phase;
+  if (gs === 'mash') {
+    mashCount++;
+    const el = document.getElementById('mash-cnt');
+    if (el) el.textContent = mashCount;
+    send({ type: 'player:input', input: 'press', data: { count: mashCount } });
+    vibrate(30);
+  } else if (gs === 'react') {
+    send({ type: 'player:input', input: 'press' });
+    vibrate(50);
+  } else if (gs === 'timing') {
+    send({ type: 'player:input', input: 'press' });
+    vibrate(40);
+  } else if (gs === 'bomb' && S.gameState?.holderPid === S.pid) {
+    send({ type: 'player:input', input: 'press' });
+    vibrate(60);
+  } else if (gs === 'jump') {
+    send({ type: 'player:input', input: 'press' });
+    vibrate(40);
+  } else if (gs === 'shoot3d') {
+    send({ type: 'player:input', input: 'press' });
+    vibrate(50);
+  } else if (gs === 'target') {
+    send({ type: 'player:input', input: 'press' });
+    vibrate(40);
+  } else if (gs === 'rhythm') {
+    send({ type: 'player:input', input: 'press' });
+    vibrate(30);
+  }
+}
+
+function steer(dir, e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  send({ type: 'player:input', input: 'steer', data: { dir } });
+}
+
+function quizAnswer(idx) {
+  if (S.quizAnswered) return;
+  S.quizAnswered = true;
+  send({ type: 'player:input', input: 'quiz-answer', data: { choice: idx } });
+  vibrate(60);
+  document.querySelectorAll('.quiz-ans-btn').forEach(b => b.classList.add('disabled'));
+}
+
+function sendReaction(emoji) {
+  send({ type: 'player:reaction', emoji });
+  vibrate(50);
+  showReactionBubble('あなた', emoji, true);
+}
+
+// ── FEEDBACK ──────────────────────────────────────────────────────
+function handleFeedback(event, data) {
+  if (event === 'react-go') {
+    const ico = document.getElementById('react-ico');
+    const lbl = document.getElementById('react-lbl');
+    if (ico) ico.textContent = '🟢';
+    if (lbl) lbl.textContent = '今だ！押せ！';
+    const btn = document.querySelector('#s-ctrl .big-btn');
+    if (btn) btn.style.background = 'linear-gradient(135deg,#2ed573,#00b894)';
+  } else if (event === 'react-wait') {
+    const ico = document.getElementById('react-ico');
+    const lbl = document.getElementById('react-lbl');
+    if (ico) ico.textContent = '🔴';
+    if (lbl) lbl.textContent = '赤のうちは押すな！';
+    const btn = document.querySelector('#s-ctrl .big-btn');
+    if (btn) btn.style.background = 'linear-gradient(135deg,#636e72,#2d3436)';
+  } else if (event === 'quiz-correct') {
+    const btn = document.getElementById(`qab-${data?.choice}`);
+    if (btn) btn.classList.add('correct');
+    vibrate([50,50,100]);
+  } else if (event === 'quiz-wrong') {
+    const btn = document.getElementById(`qab-${data?.choice}`);
+    if (btn) btn.classList.add('wrong');
+    vibrate([200]);
+  } else if (event === 'mash-reset') {
+    mashCount = 0;
+    const el = document.getElementById('mash-cnt');
+    if (el) el.textContent = '0';
+  } else if (event === 'hit') {
+    vibrate([30, 20, 60]);
+    // brief flash on the ctrl content
+    const cnt = document.getElementById('ctrl-content');
+    if (cnt) { cnt.style.transition='none'; cnt.style.filter='brightness(2)'; setTimeout(()=>{cnt.style.filter='';cnt.style.transition='';},120); }
+  } else if (event === 'die') {
+    vibrate([80, 40, 80, 40, 200]);
+    const cnt = document.getElementById('ctrl-content');
+    if (cnt) { cnt.style.transition='none'; cnt.style.filter='brightness(0) sepia(1) saturate(5) hue-rotate(300deg)'; setTimeout(()=>{cnt.style.filter='';cnt.style.transition='';},500); }
+  }
+}
+
+// ── REACTION BUBBLE ───────────────────────────────────────────────
+function showReactionBubble(name, emoji, self) {
+  const d = document.createElement('div');
+  d.style.cssText = `position:fixed;${self?'left:10px':'right:10px'};top:60px;background:rgba(0,0,0,.7);border-radius:20px;padding:8px 14px;font-size:1.6rem;animation:rbub .8s ease forwards;pointer-events:none;z-index:999`;
+  d.innerHTML = `${emoji}<span style="font-size:.7rem;color:rgba(255,255,255,.6);margin-left:5px">${name}</span>`;
+  document.body.appendChild(d);
+  const style = document.createElement('style');
+  style.textContent='@keyframes rbub{0%{opacity:0;transform:translateY(20px)}20%{opacity:1;transform:translateY(0)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}';
+  document.head.appendChild(style);
+  setTimeout(() => d.remove(), 900);
+}
+
+// ── UTILITIES ─────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+}
+
+function vibrate(pattern) {
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch {}
+}
+</script>
+</body>
+</html>
